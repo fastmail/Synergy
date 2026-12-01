@@ -88,6 +88,7 @@ subtest 'Slack names conversations by channel name' => sub {
   my $slack_channel = Synergy::Channel::Slack->new({
     name    => 'slack-test',
     api_key => 'bogus-api-key',
+    app_key => 'bogus-app-key',
   });
 
   my sub event_in ($address) {
