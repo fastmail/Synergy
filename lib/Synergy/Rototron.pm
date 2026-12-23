@@ -563,6 +563,8 @@ package Synergy::Rototron::AvailabilityChecker {
 
   use DBD::SQLite;
 
+  use Synergy::Logger '$Logger';
+
   has db_path => (
     is  => 'ro',
     required => 1,
@@ -573,9 +575,30 @@ package Synergy::Rototron::AvailabilityChecker {
     lazy => 1,
     default => sub ($self, @) {
       my $path = $self->db_path;
-      Carp::confess("db path does not exist") unless -e $path;
+
+      $Logger->log("rototron: creating new availability db at $path")
+        unless -e $path;
+
       my $dbh = DBI->connect("dbi:SQLite:$path", undef, undef, { RaiseError => 1 })
         or die "can't connect to db at $path: $DBI::errstr";
+
+      $dbh->do(q{
+        CREATE TABLE IF NOT EXISTS blocked_days (
+          username TEXT NOT NULL,
+          date TEXT NOT NULL,
+          reason TEXT,
+          UNIQUE (username, date)
+        );
+      });
+
+      $dbh->do(q{
+        CREATE TABLE IF NOT EXISTS manual_assignments (
+          rotor_name TEXT NOT NULL,
+          date TEXT NOT NULL,
+          username TEXT NOT NULL,
+          UNIQUE (rotor_name, date)
+        );
+      });
 
       return $dbh;
     },
