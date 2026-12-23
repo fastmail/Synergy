@@ -101,10 +101,17 @@ sub http_app ($self, $env) {
   my $req = Plack::Request->new($env);
 
   if ($self->confirm_remote_ips) {
-    unless ($allowed{$req->address}) {
+    my $addr = $req->address;
+    my $real = $req->header('X-Real-IP');
+
+    if ($addr eq '127.0.0.1' && $real) {
+      $addr = $real;
+    }
+
+    unless ($allowed{ $addr }) {
       $Logger->log([
         "rejecting LinearNotification request from unknown IP %s",
-        $req->address,
+        $addr,
       ]);
 
       return [ "200", [], [ '{"go":"away"}' ] ];
